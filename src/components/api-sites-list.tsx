@@ -71,7 +71,16 @@ const ApiSitesList: React.FC = () => {
 
     // 测试自定义API站点
     try {
-      const customSites = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      let customSites: ApiSite[] = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) customSites = parsed;
+        }
+      } catch {
+        console.warn('Failed to parse customApiSites from localStorage');
+      }
       await Promise.all(
         customSites.map(async (site: ApiSite) => {
           const targetUrl = `${site.api}/api.php/provide/vod/?ac=detail&wd=${encodeURIComponent("仙逆")}`;
@@ -196,7 +205,16 @@ const ApiSitesList: React.FC = () => {
         isCustom: true,
       };
 
-      const customSites = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      let customSites: ApiSite[] = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) customSites = parsed;
+        }
+      } catch {
+        console.warn('Failed to parse customApiSites from localStorage');
+      }
       const updatedSites = [...customSites, newCustomSite];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSites));
 
@@ -211,7 +229,16 @@ const ApiSitesList: React.FC = () => {
   };
 
   const handleDeleteSite = (key: string) => {
-    const customSites = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let customSites: ApiSite[] = [];
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) customSites = parsed;
+      }
+    } catch {
+      console.warn('Failed to parse customApiSites from localStorage');
+    }
     const updatedSites = customSites.filter((site: ApiSite) => site.key !== key);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSites));
 

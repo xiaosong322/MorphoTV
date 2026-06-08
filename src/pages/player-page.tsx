@@ -113,7 +113,16 @@ function PlayerPage() {
 
         // 加载默认和自定义站点
         const defaultSites = API_SITES;
-        const customSites: ApiSite[] = JSON.parse(localStorage.getItem("customApiSites") || "[]");
+        let customSites: ApiSite[] = [];
+        try {
+          const raw = localStorage.getItem("customApiSites");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) customSites = parsed;
+          }
+        } catch {
+          console.warn('Failed to parse customApiSites from localStorage');
+        }
         const allSites = [...defaultSites, ...customSites];
 
         // 查找对应的站点 API
@@ -251,8 +260,8 @@ function PlayerPage() {
       arr.unshift(item);
       if (arr.length > 20) arr = arr.slice(0, 20);
       localStorage.setItem("playHistory", JSON.stringify(arr));
-    } catch {
-      // ignore
+    } catch (error) {
+      console.warn('Failed to save play history to localStorage:', error);
     }
   };
 
@@ -569,8 +578,8 @@ function PlayerPage() {
         arr.unshift(item);
         if (arr.length > 20) arr = arr.slice(0, 20);
         localStorage.setItem("playHistory", JSON.stringify(arr));
-      } catch {
-        // ignore
+      } catch (error) {
+        console.warn('Failed to save play history to localStorage:', error);
       }
     }
   };
@@ -579,7 +588,16 @@ function PlayerPage() {
   const getAllEnabledSites = useMemo(() => {
     const selectedKeys = getSelectedApiSites();
     const defaultSites = API_SITES.filter((site) => selectedKeys.includes(site.key));
-    const customSites = JSON.parse(localStorage.getItem("customApiSites") || "[]") as ApiSite[];
+    let customSites: ApiSite[] = [];
+    try {
+      const raw = localStorage.getItem("customApiSites");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) customSites = parsed;
+      }
+    } catch {
+      console.warn('Failed to parse customApiSites from localStorage');
+    }
     const selectedCustomSites = customSites.filter((site) => selectedKeys.includes(site.key));
     return [...defaultSites, ...selectedCustomSites];
   }, []);
@@ -644,6 +662,7 @@ function PlayerPage() {
           // 获取新资源站的剧集列表
           const detailUrl = `${getAllEnabledSites.find((site) => site.key === newSourceKey)?.api}/api.php/provide/vod/?ac=detail&ids=${newVodId}`;
           const detailResponse = await fetchWithProxy(detailUrl);
+          if (!detailResponse.ok) throw new Error(`HTTP error! status: ${detailResponse.status}`);
           const detailData = await detailResponse.json();
 
           if (detailData.code === 1 && detailData.list && detailData.list.length > 0) {

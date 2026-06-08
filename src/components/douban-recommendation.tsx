@@ -74,6 +74,10 @@ export function DoubanRecommendation() {
     try {
       const targetUrl = `https://m.douban.com/rexxar/api/v2/subject/recent_hot/${primaryCategory}?start=${start}&limit=18&category=${secondaryCategory}&type=${tertiaryType}`;
       const response = await fetchWithProxy(targetUrl);
+      if (!response.ok) {
+        console.warn(`Douban recommendations API returned status ${response.status}`);
+        return [];
+      }
       const data: RecommendationResponse = await response.json();
 
       if (start === 0) {

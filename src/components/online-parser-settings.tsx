@@ -16,7 +16,16 @@ const OnlineParserSettings: React.FC = () => {
 
   useEffect(() => {
     // 初始化解析列表
-    const list = JSON.parse(localStorage.getItem(PARSER_LIST_KEY) || "[]");
+    let list: ParserItem[] = [];
+    try {
+      const raw = localStorage.getItem(PARSER_LIST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      }
+    } catch {
+      console.warn('Failed to parse parser list from localStorage');
+    }
     setParserList(list);
   }, []);
 

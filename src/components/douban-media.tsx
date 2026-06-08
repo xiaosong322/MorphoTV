@@ -55,6 +55,10 @@ export function DoubanMedia() {
     try {
       const targetUrl = `https://movie.douban.com/j/search_subjects?type=movie&tag=${encodeURIComponent(category)}&sort=recommend&page_limit=18&page_start=${pageStart}`;
       const response = await fetchWithProxy(targetUrl);
+      if (!response.ok) {
+        console.warn(`Douban movies API returned status ${response.status}`);
+        return [];
+      }
       const data = await response.json();
       return data.subjects || [];
     } catch (error) {
@@ -71,6 +75,10 @@ export function DoubanMedia() {
     try {
       const targetUrl = `https://movie.douban.com/j/search_subjects?type=tv&tag=${encodeURIComponent(category)}&sort=recommend&page_limit=18&page_start=${pageStart}`;
       const response = await fetchWithProxy(targetUrl);
+      if (!response.ok) {
+        console.warn(`Douban TV API returned status ${response.status}`);
+        return [];
+      }
       const data = await response.json();
       return data.subjects || [];
     } catch (error) {

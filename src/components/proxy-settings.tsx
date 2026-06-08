@@ -25,7 +25,16 @@ const ProxySettings: React.FC = () => {
 
   useEffect(() => {
     // 初始化代理列表和选中项
-    const list = JSON.parse(localStorage.getItem(PROXY_LIST_KEY) || "[]");
+    let list: ProxyItem[] = [];
+    try {
+      const raw = localStorage.getItem(PROXY_LIST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      }
+    } catch {
+      console.warn('Failed to parse proxy list from localStorage');
+    }
     setProxyList(list);
     setSelectedProxy(localStorage.getItem(PROXY_SELECTED_KEY) || "");
   }, []);

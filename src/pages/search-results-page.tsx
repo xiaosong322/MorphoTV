@@ -138,8 +138,14 @@ export default function SearchResultsPage() {
     const savedModels = localStorage.getItem("ai_models");
     if (!selectedModelId || !savedModels) return null;
 
-    const models = JSON.parse(savedModels);
-    return models.find((model: AIModel) => model.id === selectedModelId);
+    try {
+      const models = JSON.parse(savedModels);
+      if (!Array.isArray(models)) return null;
+      return models.find((model: AIModel) => model.id === selectedModelId) ?? null;
+    } catch {
+      console.warn('Failed to parse ai_models from localStorage');
+      return null;
+    }
   };
 
   // 获取AI模型API配置
@@ -237,11 +243,17 @@ export default function SearchResultsPage() {
       }
 
       const data = await response.json();
-      const content = extractJson(data.choices[0].message.content);
-      console.log(content);
+      const choice = data.choices?.[0];
+      if (!choice?.message?.content) {
+        console.warn('AI response missing expected choices structure');
+        return [];
+      }
+      const content = extractJson(choice.message.content);
+      if (!content?.resources || !Array.isArray(content.resources)) {
+        console.warn('AI response did not contain valid resources array');
+        return [];
+      }
       const aiResponse = content as AIResponse;
-      console.log(aiResponse);
-      // 转换AI返回的数据为CloudResource格式
       const resources = aiResponse.resources.map((resource) => ({
         id: Date.now() + Math.random(),
         title: resource.title,
@@ -329,8 +341,14 @@ export default function SearchResultsPage() {
   const getEnabledSites = (): SearchSite[] => {
     const savedSites = localStorage.getItem("search_sites");
     if (!savedSites) return [];
-    const sites = JSON.parse(savedSites) as SearchSite[];
-    return sites.filter((site) => site.enabled);
+    try {
+      const sites = JSON.parse(savedSites);
+      if (!Array.isArray(sites)) return [];
+      return (sites as SearchSite[]).filter((site) => site.enabled);
+    } catch {
+      console.warn('Failed to parse search_sites from localStorage');
+      return [];
+    }
   };
 
   // 替换URL中的关键词
@@ -413,7 +431,16 @@ export default function SearchResultsPage() {
       // 获取所有启用的资源站
       const selectedKeys = getSelectedApiSites();
       const defaultSites = API_SITES.filter((site) => selectedKeys.includes(site.key));
-      const customSites = JSON.parse(localStorage.getItem("customApiSites") || "[]") as ApiSite[];
+      let customSites: ApiSite[] = [];
+      try {
+        const raw = localStorage.getItem("customApiSites");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) customSites = parsed;
+        }
+      } catch {
+        console.warn('Failed to parse customApiSites from localStorage');
+      }
       const selectedCustomSites = customSites.filter((site) => selectedKeys.includes(site.key));
       const allSites = [...defaultSites, ...selectedCustomSites];
 

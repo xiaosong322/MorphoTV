@@ -65,10 +65,16 @@ export default function AISpeedTestPage() {
     
     let modelName = "";
     if (selectedModelId && savedModels) {
-      const models = JSON.parse(savedModels) as AIModel[];
-      const selectedModel = models.find(model => model.id === selectedModelId);
-      if (selectedModel) {
-        modelName = selectedModel.name;
+      try {
+        const models = JSON.parse(savedModels);
+        if (Array.isArray(models)) {
+          const selectedModel = (models as AIModel[]).find(model => model.id === selectedModelId);
+          if (selectedModel) {
+            modelName = selectedModel.name;
+          }
+        }
+      } catch {
+        console.warn('Failed to parse ai_models from localStorage');
       }
     }
 

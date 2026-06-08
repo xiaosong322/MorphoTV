@@ -50,6 +50,10 @@ const InitDialog: React.FC<InitDialogProps> = ({ open, onOpenChange }) => {
   const handleImportFromUrl = async () => {
     try {
       const response = await fetch(remoteUrl);
+      if (!response.ok) {
+        toast.error(`导入失败：服务器返回 ${response.status} 错误`);
+        return;
+      }
       const data = await response.json();
       handleImportData(data);
     } catch {

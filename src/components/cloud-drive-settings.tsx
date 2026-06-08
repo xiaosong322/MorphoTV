@@ -51,12 +51,17 @@ const CloudDriveSettings: React.FC = () => {
     const handleStorageChange = () => {
       const savedModels = localStorage.getItem("ai_models");
       if (savedModels) {
-        const parsedModels = JSON.parse(savedModels);
-        setModels(parsedModels);
-        
-        if (selectedModel && !parsedModels.find((model: AIModel) => model.id === selectedModel)) {
-          setSelectedModel("");
-          saveSettings();
+        try {
+          const parsedModels = JSON.parse(savedModels);
+          if (!Array.isArray(parsedModels)) return;
+          setModels(parsedModels);
+          
+          if (selectedModel && !parsedModels.find((model: AIModel) => model.id === selectedModel)) {
+            setSelectedModel("");
+            saveSettings();
+          }
+        } catch {
+          console.warn('Failed to parse ai_models from localStorage');
         }
       }
     };
