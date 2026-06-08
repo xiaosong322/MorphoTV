@@ -10,11 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-
-interface AIModel {
-  id: string;
-  name: string;
-}
+import type { AIModel } from "@/types/shared";
 
 const AIModelSettings: React.FC = () => {
   const [apiUrl, setApiUrl] = useState("");

@@ -21,19 +21,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { downloadFile } from "@/utils/download";
+import type { AIModel, SearchSite } from "@/types/shared";
 
-interface SearchSite {
-  id: string;
-  name: string;
-  url: string;
-  enabled: boolean;
-  extractionType?: 'tg' | 'ai';
-}
-
-interface AIModel {
-  id: string;
-  name: string;
-}
 
 const CloudDriveSettings: React.FC = () => {
   const [selectedModel, setSelectedModel] = useState("");
@@ -155,7 +145,7 @@ const CloudDriveSettings: React.FC = () => {
     setEditingSite(site);
     setNewSiteName(site.name);
     setNewSiteUrl(site.url);
-    setNewSiteExtractionType(site.extractionType || 'tg');
+    setNewSiteExtractionType((site.extractionType || 'tg') as 'tg' | 'ai');
     setIsDialogOpen(true);
   };
 
@@ -175,16 +165,7 @@ const CloudDriveSettings: React.FC = () => {
   };
 
   const handleExportSites = () => {
-    const sitesData = JSON.stringify(sites, null, 2);
-    const blob = new Blob([sitesData], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'search-sites.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadFile(JSON.stringify(sites, null, 2), 'search-sites.json');
     toast.success('站点配置导出成功');
   };
 

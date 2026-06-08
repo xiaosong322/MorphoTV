@@ -1,41 +1,24 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import Artplayer from "artplayer";
-import Hls from "hls.js";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowUpDown, ChevronRight } from "lucide-react";
-import { Movie, ApiSite } from "@/types";
+import { Movie } from "@/types";
 
-import { API_SITES } from "@/config/apiSites";
 import { getSelectedApiSites } from "@/utils/apiSite";
 import { Card, CardContent } from "@/components/ui/card";
 import { ListVideo } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "lucide-react";
 import { fetchWithProxy } from "@/utils/proxy";
+import { playM3u8 } from "@/utils/player";
+import { findSiteByKey, getAllApiSites } from "@/utils/sites";
+import type { PlayHistoryItem, DetailApiResponse } from "@/types/shared";
 // --- Interfaces ---
 interface Episode {
   number: string;
   url: string;
-}
-
-interface DetailApiResponse {
-  code: number;
-  msg: string;
-  list: Movie[];
-}
-
-interface PlayHistoryItem {
-  vodId: string;
-  title: string;
-  pic: string;
-  episode: string;
-  timestamp: number;
-  source: string;
-  sortOrder: "asc" | "desc";
-  skipStart: number;
-  skipEnd: number;
 }
 
 // --- Main Player Page Component ---
@@ -111,13 +94,8 @@ function PlayerPage() {
           throw new Error("缺少视频源参数 (source)");
         }
 
-        // 加载默认和自定义站点
-        const defaultSites = API_SITES;
-        const customSites: ApiSite[] = JSON.parse(localStorage.getItem("customApiSites") || "[]");
-        const allSites = [...defaultSites, ...customSites];
-
         // 查找对应的站点 API
-        const foundSite = allSites.find((site) => site.key === sourceKey);
+        const foundSite = findSiteByKey(sourceKey);
 
         if (!foundSite) {
           throw new Error(`未找到源: ${sourceKey}`);
@@ -451,24 +429,7 @@ function PlayerPage() {
           },
         ],
         customType: {
-          m3u8: function playM3u8(video, url, art) {
-            if (Hls.isSupported()) {
-              if (art.hls) art.hls.destroy();
-              const hls = new Hls();
-              const proxyUrl = localStorage.getItem("m3u8ProxySelected");
-              const finalUrl = proxyUrl ? `${proxyUrl}${url}` : url;
-              hls.loadSource(finalUrl);
-              hls.attachMedia(video);
-              art.hls = hls;
-              art.on("destroy", () => hls.destroy());
-            } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-              const proxyUrl = localStorage.getItem("m3u8ProxySelected");
-              const finalUrl = proxyUrl ? `${proxyUrl}${url}` : url;
-              video.src = finalUrl;
-            } else {
-              art.notice.show = "不支持的播放格式: m3u8";
-            }
-          },
+          m3u8: playM3u8,
         },
       });
 
@@ -578,10 +539,7 @@ function PlayerPage() {
   // 获取所有启用的资源站
   const getAllEnabledSites = useMemo(() => {
     const selectedKeys = getSelectedApiSites();
-    const defaultSites = API_SITES.filter((site) => selectedKeys.includes(site.key));
-    const customSites = JSON.parse(localStorage.getItem("customApiSites") || "[]") as ApiSite[];
-    const selectedCustomSites = customSites.filter((site) => selectedKeys.includes(site.key));
-    return [...defaultSites, ...selectedCustomSites];
+    return getAllApiSites().filter((site) => selectedKeys.includes(site.key));
   }, []);
 
   // 搜索其他资源站的相同视频

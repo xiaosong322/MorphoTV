@@ -4,29 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ApiSite, Movie } from "@/types";
-import { API_SITES } from "@/config/apiSites";
 import { fetchWithProxy } from "@/utils/proxy";
+import { findSiteByKey, getSiteNameByKey } from "@/utils/sites";
+import type { PlayHistoryItem, DetailApiResponse } from "@/types/shared";
 
 const STORAGE_KEY = "playHistory";
-
-interface PlayHistoryItem {
-  vodId: string;
-  title: string;
-  pic: string;
-  episode: string;
-  source: string;
-  timestamp: number;
-  sortOrder?: "asc" | "desc";
-  skipStart?: number;
-  skipEnd?: number;
-}
-
-interface DetailApiResponse {
-  code: number;
-  msg: string;
-  list: Movie[];
-}
 
 export default function HistoryPage() {
   const [watchHistory, setWatchHistory] = useState<PlayHistoryItem[]>([]);
@@ -56,13 +38,8 @@ export default function HistoryPage() {
     setLoadingEpisodes(prev => ({ ...prev, [key]: true }));
 
     try {
-      // 加载默认和自定义站点
-      const defaultSites = API_SITES;
-      const customSites: ApiSite[] = JSON.parse(localStorage.getItem("customApiSites") || "[]");
-      const allSites = [...defaultSites, ...customSites];
-
       // 查找对应的站点 API
-      const foundSite = allSites.find((site) => site.key === item.source);
+      const foundSite = findSiteByKey(item.source);
 
       if (!foundSite) {
         throw new Error(`未找到源: ${item.source}`);
@@ -146,23 +123,7 @@ export default function HistoryPage() {
     window.location.hash = `play?vodId=${item.vodId}&epNum=${encodeURIComponent(item.episode)}&source=${encodeURIComponent(item.source)}`;
   };
 
-  // 获取站点名称
-  const getSiteName = (sourceKey: string): string => {
-    // 先检查默认站点
-    const defaultSite = API_SITES.find((site) => site.key === sourceKey);
-    if (defaultSite) return defaultSite.name;
 
-    // 再检查自定义站点
-    try {
-      const customSites = JSON.parse(localStorage.getItem("customApiSites") || "[]") as ApiSite[];
-      const customSite = customSites.find((site) => site.key === sourceKey);
-      if (customSite) return customSite.name;
-    } catch {
-      // 忽略解析错误
-    }
-
-    return "未知站点";
-  };
 
   // 获取最新集数显示文本
   const getLatestEpisodeText = (item: PlayHistoryItem) => {
@@ -253,7 +214,7 @@ export default function HistoryPage() {
                   {/* 采集站 */}
                   <div className="absolute bottom-2 right-2">
                     <Badge variant="outline" className="bg-black/70 text-white border-white/30 text-xs">
-                      {getSiteName(item.source)}
+                      {getSiteNameByKey(item.source)}
                     </Badge>
                   </div>
                 </div>

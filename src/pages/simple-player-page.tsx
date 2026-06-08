@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
+import { playM3u8 } from '@/utils/player';
 
 function SimplePlayerPage() {
   const [searchParams] = useSearchParams();
@@ -50,24 +51,7 @@ function SimplePlayerPage() {
         fastForward: true,
         theme: "#23ade5",
         customType: {
-          m3u8: function playM3u8(video, url, art) {
-            if (Hls.isSupported()) {
-              if (art.hls) art.hls.destroy();
-              const hls = new Hls();
-              const proxyUrl = localStorage.getItem("m3u8ProxySelected");
-              const finalUrl = proxyUrl ? `${proxyUrl}${url}` : url;
-              hls.loadSource(finalUrl);
-              hls.attachMedia(video);
-              art.hls = hls;
-              art.on("destroy", () => hls.destroy());
-            } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-              const proxyUrl = localStorage.getItem("m3u8ProxySelected");
-              const finalUrl = proxyUrl ? `${proxyUrl}${url}` : url;
-              video.src = finalUrl;
-            } else {
-              art.notice.show = "不支持的播放格式: m3u8";
-            }
-          }
+          m3u8: playM3u8,
         }
       });
 
