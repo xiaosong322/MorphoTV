@@ -45,7 +45,7 @@ export class ThemeManager {
       this.applyTheme(themeName);
       this.currentTheme = themeName;
       localStorage.setItem('morphotv-color-scheme', themeName);
-      console.log(`主题已切换到: ${themeName}`);
+
     } catch (error: unknown) {
       const err = error as Error;
       console.error(`切换主题失败: ${err.message}`);

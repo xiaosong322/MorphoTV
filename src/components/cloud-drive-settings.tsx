@@ -84,18 +84,17 @@ const CloudDriveSettings: React.FC = () => {
     if (savedSites) {
       try {
         const parsedSites = JSON.parse(savedSites);
-        console.log('解析前的站点数据:', savedSites);
-        console.log('解析后的站点数据:', parsedSites);
+
         
         if (Array.isArray(parsedSites) && parsedSites.length > 0) {
           const sitesWithEnabled = parsedSites.map((site: SearchSite) => {
-            console.log('处理站点:', site);
+
             return {
               ...site,
               enabled: site.enabled ?? true
             };
           });
-          console.log('最终设置的站点数据:', sitesWithEnabled);
+
           setSites(sitesWithEnabled);
         }
       } catch (error) {
@@ -107,11 +106,11 @@ const CloudDriveSettings: React.FC = () => {
   // 修改保存设置的函数
   const saveSettings = () => {
     if (sites.length > 0) {
-      console.log('保存设置前的站点数据:', sites);
+
       localStorage.setItem("tg_selected_model", selectedModel);
       localStorage.setItem("tg_prompt", prompt);
       localStorage.setItem("search_sites", JSON.stringify(sites));
-      console.log('保存设置后的站点数据:', JSON.parse(localStorage.getItem("search_sites") || '[]'));
+
     }
   };
 

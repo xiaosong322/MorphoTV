@@ -17,30 +17,34 @@ export default function MainLayout() {
   const [showSettings, setShowSettings] = useState(false);
   const [showInitDialog, setShowInitDialog] = useState(false);
 
-  // 注入访问统计代码
+  // 注入访问统计代码（安全方式：仅解析属性，不使用innerHTML）
   useEffect(() => {
     const analyticsScript = localStorage.getItem("ANALYTICS_SCRIPT");
     if (analyticsScript) {
       try {
-        // 创建临时div来解析script标签
-        const tempDiv = document.createElement("div");
-        tempDiv.innerHTML = analyticsScript;
-        const scriptTag = tempDiv.querySelector("script");
+        // 使用DOMParser安全解析，避免innerHTML XSS
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(analyticsScript, "text/html");
+        const scriptTag = doc.querySelector("script");
 
         if (scriptTag) {
-          // 创建新的script元素
           const script = document.createElement("script");
 
-          // 复制所有属性
+          // 只复制src和data-*属性，拒绝内联脚本内容
+          const allowedPrefixes = ["src", "data-", "defer", "async", "type", "charset"];
           Array.from(scriptTag.attributes).forEach((attr) => {
-            script.setAttribute(attr.name, attr.value);
+            if (allowedPrefixes.some((p) => attr.name.startsWith(p) || attr.name === p)) {
+              script.setAttribute(attr.name, attr.value);
+            }
           });
 
-          // 添加到document中
-          document.head.appendChild(script);
+          // 如果没有src属性则不注入（防止内联脚本注入）
+          if (script.hasAttribute("src")) {
+            document.head.appendChild(script);
+          }
         }
-      } catch (error) {
-        console.error("Failed to inject analytics script:", error);
+      } catch {
+        // silently fail for invalid analytics config
       }
     }
   }, []);

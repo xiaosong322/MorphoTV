@@ -41,8 +41,34 @@ function corsResponse(response, origin = '*') {
   });
 }
 
+// SSRF防护：验证目标URL是否安全
+function isUrlSafe(urlString) {
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) return false;
+    const parts = hostname.split('.');
+    if (parts.length === 4 && parts.every(p => /^\d+$/.test(p))) {
+      const [a, b] = parts.map(Number);
+      if (a === 127 || a === 10 || a === 0) return false;
+      if (a === 172 && b >= 16 && b <= 31) return false;
+      if (a === 192 && b === 168) return false;
+      if (a === 169 && b === 254) return false;
+    }
+    if (hostname === '[::1]' || hostname === '[::0]') return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // 处理代理请求 - 性能优化版
 async function handleProxyRequest(request, targetUrl) {
+  if (!isUrlSafe(targetUrl)) {
+    return corsResponse(JSON.stringify({ error: 'Forbidden', message: 'Target URL is not allowed' }), '*');
+  }
+
   try {
     // 创建新的请求头
     const proxyHeaders = new Headers();
@@ -110,15 +136,10 @@ async function handleProxyRequest(request, targetUrl) {
   } catch (error) {
     console.error('Proxy request failed:', error);
 
-    // 详细的错误信息
     const errorResponse = {
       error: 'Proxy request failed',
       message: error.message || 'Unknown error',
-      targetUrl: targetUrl,
       timestamp: new Date().toISOString(),
-      userAgent: request.headers.get('User-Agent'),
-      cfRay: request.headers.get('CF-Ray'),
-      country: request.cf?.country || 'unknown'
     };
 
     return corsResponse(JSON.stringify(errorResponse, null, 2), '*');

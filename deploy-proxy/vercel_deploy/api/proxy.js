@@ -1,3 +1,25 @@
+// SSRF防护：验证目标URL是否安全
+function isUrlSafe(urlString) {
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) return false;
+    const parts = hostname.split('.');
+    if (parts.length === 4 && parts.every(p => /^\d+$/.test(p))) {
+      const [a, b] = parts.map(Number);
+      if (a === 127 || a === 10 || a === 0) return false;
+      if (a === 172 && b >= 16 && b <= 31) return false;
+      if (a === 192 && b === 168) return false;
+      if (a === 169 && b === 254) return false;
+    }
+    if (hostname === '[::1]' || hostname === '[::0]') return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // 简单内存缓存
 const cache = new Map();
 const CACHE_TTL = 5 * 60 * 1000; // 5分钟
@@ -64,7 +86,10 @@ export default async function handler(req, res) {
       });
     }
 
-    console.log(`🎯 代理请求: ${decodedUrl}`);
+    if (!isUrlSafe(decodedUrl)) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      return res.status(403).json({ error: 'Forbidden', message: 'Target URL is not allowed' });
+    }
 
     // 检查缓存
     const cacheKey = `${req.method}:${decodedUrl}`;
@@ -73,7 +98,6 @@ export default async function handler(req, res) {
     if (cache.has(cacheKey)) {
       const cached = cache.get(cacheKey);
       if (now < cached.expires) {
-        console.log(`⚡ 缓存命中: ${decodedUrl} (${now - startTime}ms)`);
         res.setHeader('X-Cache-Status', 'HIT');
         res.setHeader('X-Response-Time', `${now - startTime}ms`);
         res.setHeader('Access-Control-Allow-Origin', '*');
@@ -107,7 +131,6 @@ export default async function handler(req, res) {
     });
 
     const responseTime = Date.now() - startTime;
-    console.log(`✅ 代理成功: ${response.status} (${responseTime}ms)`);
 
     // 读取响应数据
     const data = await response.json();
@@ -119,7 +142,7 @@ export default async function handler(req, res) {
         created: now,
         expires: now + CACHE_TTL
       });
-      console.log(`💾 已缓存: ${decodedUrl}`);
+
     }
 
     // 返回响应
@@ -131,7 +154,7 @@ export default async function handler(req, res) {
 
   } catch (error) {
     const errorTime = Date.now() - startTime;
-    console.error(`❌ 代理失败 (${errorTime}ms):`, error.message);
+
     
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.status(500).json({

@@ -238,9 +238,9 @@ export default function SearchResultsPage() {
 
       const data = await response.json();
       const content = extractJson(data.choices[0].message.content);
-      console.log(content);
+
       const aiResponse = content as AIResponse;
-      console.log(aiResponse);
+
       // 转换AI返回的数据为CloudResource格式
       const resources = aiResponse.resources.map((resource) => ({
         id: Date.now() + Math.random(),
@@ -466,7 +466,7 @@ export default function SearchResultsPage() {
       return;
     }
     const vodId = movie.id;
-    console.log(movie);
+
     const source = movie.source_key || "";
     // window.location.hash=`play?vodId=${vodId}&source=${source}`;
     RouterUtils.navigateTo("play", { vodId: vodId, source: source });

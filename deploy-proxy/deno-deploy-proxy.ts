@@ -8,6 +8,28 @@ function enableCors(response: Response): Response {
   return response;
 }
 
+// SSRF防护：验证目标URL是否安全
+function isUrlSafe(urlString: string): boolean {
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === "localhost" || hostname.endsWith(".local") || hostname.endsWith(".internal")) return false;
+    const parts = hostname.split(".");
+    if (parts.length === 4 && parts.every(p => /^\d+$/.test(p))) {
+      const [a, b] = parts.map(Number);
+      if (a === 127 || a === 10 || a === 0) return false;
+      if (a === 172 && b >= 16 && b <= 31) return false;
+      if (a === 192 && b === 168) return false;
+      if (a === 169 && b === 254) return false;
+    }
+    if (hostname === "[::1]" || hostname === "[::0]") return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // 处理代理请求的函数
 async function handleProxyRequest(req: Request): Promise<Response> {
   const url = new URL(req.url);
@@ -19,6 +41,15 @@ async function handleProxyRequest(req: Request): Promise<Response> {
     return enableCors(
       new Response(JSON.stringify({ error: "Target URL is required!" }), {
         status: 400,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  }
+
+  if (!isUrlSafe(targetUrl)) {
+    return enableCors(
+      new Response(JSON.stringify({ error: "Forbidden", message: "Target URL is not allowed" }), {
+        status: 403,
         headers: { "Content-Type": "application/json" },
       }),
     );
